@@ -45,10 +45,10 @@ class FaqController extends Controller
         $faq = Faq::findOrFail($id);
 
         $validated = $request->validate([
-            'question_ar' => 'sometimes|string|max:255',
-            'question_en' => 'sometimes|string|max:255',
-            'answer_ar' => 'sometimes|string',
-            'answer_en' => 'sometimes|string',
+            'question_ar' => 'sometimes|required|string|max:255',
+            'question_en' => 'sometimes|required|string|max:255',
+            'answer_ar'   => 'sometimes|required|string',
+            'answer_en'   => 'sometimes|required|string',
         ]);
 
         $faq->update($validated);
@@ -58,6 +58,8 @@ class FaqController extends Controller
             'data' => $faq
         ]);
     }
+
+
 
     // حذف سؤال
     public function destroy($id)

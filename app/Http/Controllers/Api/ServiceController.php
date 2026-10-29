@@ -29,6 +29,22 @@ class ServiceController extends Controller
 
         ]);
 
+          $fileName = null;
+
+        if ($request->hasFile('image')) {
+            $fileName = time() . '.' . $request->file('image')->extension();
+            $destinationPath = public_path('assets/services/image/');
+
+            if (!file_exists($destinationPath)) {
+                mkdir($destinationPath, 0777, true);
+            }
+
+            $request->file('image')->move($destinationPath, $fileName);
+
+            
+            $validated['image'] = asset('public/assets/services/image/' . $fileName);
+        }
+
 
 
         $service = Service::create($validated);
@@ -71,6 +87,31 @@ class ServiceController extends Controller
         if (isset($validated['title'])) {
             $validated['slug'] = Str::slug($validated['title']);
         }
+
+         if ($request->hasFile('image')) {
+
+        // ✅ حذف الصورة القديمة (لو موجودة)
+        if ($service->image) {
+            // نرجع المسار الحقيقي في السيرفر من الرابط الكامل
+            $oldImagePath = str_replace(url('/'), public_path(), $service->image);
+            if (file_exists($oldImagePath)) {
+                unlink($oldImagePath);
+            }
+        }
+
+        // ✅ رفع الصورة الجديدة
+        $fileName = time() . '.' . $request->file('image')->extension();
+        $destinationPath = public_path('assets/services/');
+
+        if (!file_exists($destinationPath)) {
+            mkdir($destinationPath, 0777, true);
+        }
+
+        $request->file('image')->move($destinationPath, $fileName);
+
+        // ✅ حفظ لينك فعلي يمكن فتحه في المتصفح
+        $validated['image'] = asset('public/assets/services/' . $fileName);
+    }
 
         $service->update($validated);
 

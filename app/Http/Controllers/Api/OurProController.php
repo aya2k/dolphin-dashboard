@@ -26,22 +26,26 @@ class OurProController extends Controller
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
+         $fileName = null;
+
         if ($request->hasFile('image')) {
             $fileName = time() . '.' . $request->file('image')->extension();
-            $destinationPath = public_path('assets/our_pros/');
+            $destinationPath = public_path('assets/pros/image/');
 
             if (!file_exists($destinationPath)) {
                 mkdir($destinationPath, 0777, true);
             }
 
             $request->file('image')->move($destinationPath, $fileName);
-            $validated['image'] = 'assets/our_pros/' . $fileName;
+
+            
+            $validated['image'] = asset('public/assets/pros/image/' . $fileName);
         }
 
         $pro = OurPro::create($validated);
 
         return response()->json([
-            'message' => 'OurPro created successfully ✅',
+            'message' => 'Feature created successfully ✅',
             'data' => $pro,
         ]);
     }
@@ -67,20 +71,34 @@ class OurProController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            if ($pro->image && file_exists(public_path($pro->image))) {
-                unlink(public_path($pro->image));
-            }
 
-            $fileName = time() . '.' . $request->file('image')->extension();
-            $destinationPath = public_path('assets/our_pros/');
-            $request->file('image')->move($destinationPath, $fileName);
-            $validated['image'] = 'assets/our_pros/' . $fileName;
+        // ✅ حذف الصورة القديمة (لو موجودة)
+        if ($pro->image) {
+            // نرجع المسار الحقيقي في السيرفر من الرابط الكامل
+            $oldImagePath = str_replace(url('/'), public_path(), $pro->image);
+            if (file_exists($oldImagePath)) {
+                unlink($oldImagePath);
+            }
         }
+
+        // ✅ رفع الصورة الجديدة
+        $fileName = time() . '.' . $request->file('image')->extension();
+        $destinationPath = public_path('assets/pros/');
+
+        if (!file_exists($destinationPath)) {
+            mkdir($destinationPath, 0777, true);
+        }
+
+        $request->file('image')->move($destinationPath, $fileName);
+
+        // ✅ حفظ لينك فعلي يمكن فتحه في المتصفح
+        $validated['image'] = asset('public/assets/pros/' . $fileName);
+    }
 
         $pro->update($validated);
 
         return response()->json([
-            'message' => 'OurPro updated successfully ✅',
+            'message' => 'Feature updated successfully ✅',
             'data' => $pro,
         ]);
     }
@@ -96,6 +114,6 @@ class OurProController extends Controller
 
         $pro->delete();
 
-        return response()->json(['message' => 'OurPro deleted successfully 🗑️']);
+        return response()->json(['message' => 'Feature deleted successfully 🗑️']);
     }
 }

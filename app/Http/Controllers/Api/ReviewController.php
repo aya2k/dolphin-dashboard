@@ -8,7 +8,7 @@ use App\Models\Review;
 
 class ReviewController extends Controller
 {
-   public function index()
+    public function index()
     {
         $reviews = Review::latest()->get();
         return response()->json($reviews);
@@ -18,30 +18,37 @@ class ReviewController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'review_ar' => 'required|string',
-            'review_en' => 'required|string',
-            'user_name' => 'required|string|max:255',
-            'user_job' => 'nullable|string|max:255',
+            'review_ar'  => 'required|string',
+            'review_en'  => 'required|string',
+            'user_name'  => 'required|string|max:255',
+            'user_job'   => 'nullable|string|max:255',
             'user_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
-            'is_active' => 'nullable|boolean',
-            'rate'=> 'required|integer',
+            'is_active'  => 'nullable|boolean',
+            'rate'       => 'required|integer',
         ]);
 
         if ($request->hasFile('user_image')) {
-            $fileName = time() . '.' . $request->file('user_image')->extension();
-            $destinationPath = public_path('assets/reviews/');
+            $file      = $request->file('user_image');
+            $fileName  = time() . '.' . $file->extension();
+            $path      = public_path('assets/reviews/image');
 
-            if (!file_exists($destinationPath)) {
-                mkdir($destinationPath, 0777, true);
+            if (!file_exists($path)) {
+                mkdir($path, 0777, true);
             }
 
-            $request->file('user_image')->move($destinationPath, $fileName);
-            $validated['user_image'] = 'assets/reviews/' . $fileName;
+            $file->move($path, $fileName);
+
+            $validated['user_image'] = asset('public/assets/reviews/image/' . $fileName);
         }
 
         $review = Review::create($validated);
-        return response()->json(['message' => 'Review created successfully ✅', 'data' => $review]);
+
+        return response()->json([
+            'message' => 'Review created successfully ✅',
+            'data'    => $review
+        ]);
     }
+
 
     // ✅ عرض ريفيو محدد
     public function show($id)
@@ -56,29 +63,51 @@ class ReviewController extends Controller
         $review = Review::findOrFail($id);
 
         $validated = $request->validate([
-            'review' => 'required|string',
-            'user_name' => 'required|string|max:255',
-            'user_job' => 'nullable|string|max:255',
+            'review_ar'  => 'nullable|string',
+            'review_en'  => 'nullable|string',
+            'user_name'  => 'nullable|string|max:255',
+            'user_job'   => 'nullable|string|max:255',
             'user_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
-            'is_active' => 'boolean',
-             'rate'=> 'required|integer',
+            'is_active'  => 'nullable|boolean',
+            'rate'       => 'nullable|integer',
         ]);
 
         if ($request->hasFile('user_image')) {
-            // حذف الصورة القديمة لو موجودة
-            if ($review->user_image && file_exists(public_path($review->user_image))) {
-                unlink(public_path($review->user_image));
+
+            // ✅ حذف الصورة القديمة لو موجودة
+            if ($review->user_image) {
+                $oldPath = public_path(
+                    str_replace(asset(''), '', $review->user_image)
+                );
+
+                if (file_exists($oldPath)) {
+                    unlink($oldPath);
+                }
             }
 
-            $fileName = time() . '.' . $request->file('user_image')->extension();
-            $destinationPath = public_path('assets/reviews/');
-            $request->file('user_image')->move($destinationPath, $fileName);
-            $validated['user_image'] = 'assets/reviews/' . $fileName;
+            // ✅ رفع الصورة الجديدة
+            $file     = $request->file('user_image');
+            $fileName = time() . '.' . $file->extension();
+            $path     = public_path('assets/reviews/image');
+
+            if (!file_exists($path)) {
+                mkdir($path, 0777, true);
+            }
+
+            $file->move($path, $fileName);
+
+            // ✅ نفس طريقة store بالظبط
+            $validated['user_image'] = asset('public/assets/reviews/image/' . $fileName);
         }
 
         $review->update($validated);
-        return response()->json(['message' => 'Review updated successfully ✅', 'data' => $review]);
+
+        return response()->json([
+            'message' => 'Review updated successfully ✅',
+            'data'    => $review
+        ]);
     }
+
 
     // ✅ حذف ريفيو
     public function destroy($id)
